@@ -231,13 +231,14 @@ def create_docx(diagram_path, output_docx):
     doc.add_heading("4. Serviços Publicados no Render.com e Testes em Produção", level=1)
     add_styled_table(
         doc,
-        ["Microsserviço", "URL Pública no Render.com", "Endpoint Healthcheck", "Status"],
+        ["Serviço", "URL Pública no Render.com", "Endpoint / Função", "Status"],
         [
+            ["Front-end Web (Dark Mode)", "https://subscriptionhub-web.onrender.com", "Interface Web completa (Login, Dashboard, Relatórios)", "200 OK ✅"],
             ["User Service (MS-1)", "https://subscriptionhub-user-service.onrender.com", "GET /api/users/health", "200 OK ✅"],
             ["Subscription Service (MS-2)", "https://subscriptionhub-subscription-service.onrender.com", "GET /api/subscriptions/health", "200 OK ✅"],
             ["Notification Service (MS-3)", "https://subscriptionhub-notification-service.onrender.com", "GET /api/notifications/health", "200 OK ✅"],
         ],
-        [Inches(1.5), Inches(2.8), Inches(1.8), Inches(0.9)],
+        [Inches(1.6), Inches(2.7), Inches(1.8), Inches(0.9)],
     )
 
     doc.add_heading("4.1. Evidências de Comunicação REST na Nuvem", level=2)
