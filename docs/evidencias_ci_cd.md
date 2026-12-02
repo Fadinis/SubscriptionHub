@@ -64,8 +64,23 @@ Arquivo do workflow: `.github/workflows/ci-cd.yml`
   {"error":"Usuario nao encontrado no User Service para o ID: 9999"}
   ```
 
-### 3.3. Correção Detectada nos Testes de Produção (Deserialização DTO)
+### 3.3. Correção Detectada nos Testes de Produção e Nova Entrega via CI/CD
 Durante os primeiros testes de integração na nuvem entre **Notification Service $\rightarrow$ Subscription Service** (`POST /api/notifications/check`), identificou-se que o `SubscriptionDto` não possuía os campos `categoria` e `periodicidade` retornados pela API do Subscription Service, fazendo o Jackson lançar `UnrecognizedPropertyException` (tratada como `IOException` / `503`).
 
-**Correção aplicada (`SH-204`):**
-- Configurado `DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES = false` em `SubscriptionClient` e `UserClient`, tornando os clientes REST resilientes à evolução de campos dos contratos JSON e permitindo que o fluxo automático de CI/CD reimplante a correção em produção.
+**Correção aplicada (`d4d6c44` — `SH-204`):**
+- Configurado `DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES = false` em `SubscriptionClient` e `UserClient`, tornando os clientes REST resilientes à evolução de campos dos contratos JSON.
+- Pipeline executado com **100% de sucesso** no GitHub Actions: [`actions/runs/46802848419`](https://github.com/Fadinis/SubscriptionHub/actions/runs/46802848419)
+  - `CI - Build Java 21 e Testes Unitarios (12 casos)`: **success**
+  - `CI - Validar Docker Build (user-service)`: **success**
+  - `CI - Validar Docker Build (subscription-service)`: **success**
+  - `CI - Validar Docker Build (notification-service)`: **success**
+  - `CD - Deploy Automatico no Render.com`: **success** (`HTTP 200` nos 3 Deploy Hooks)
+
+### 3.4. Comunicação REST Inter-serviços na Nuvem (Notification $\rightarrow$ Subscription) Após Redeploy Automático
+- **Requisição:** `POST https://subscriptionhub-notification-service.onrender.com/api/notifications/check`
+- **Corpo:** `{"usuarioId":1,"diasAntecedencia":30}`
+- **Resposta:** **`200 OK`**
+  ```json
+  {"mensagem":"Verificacao concluida com sucesso","alertas":[],"totalGerados":0}
+  ```
+
