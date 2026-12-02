@@ -26,7 +26,7 @@ services:
       - key: DATABASE_URL
         fromDatabase:
           name: subscriptionhub-db
-          property: internalConnectionString
+          property: connectionString
       - key: CORS_ALLOWED_ORIGIN
         value: https://subscriptionhub-web.onrender.com
 
@@ -43,7 +43,7 @@ services:
       - key: DATABASE_URL
         fromDatabase:
           name: subscriptionhub-db
-          property: internalConnectionString
+          property: connectionString
       - key: USER_SERVICE_URL
         value: https://subscriptionhub-user-service.onrender.com
       - key: HTTP_TIMEOUT_SECONDS
@@ -64,7 +64,7 @@ services:
       - key: DATABASE_URL
         fromDatabase:
           name: subscriptionhub-db
-          property: internalConnectionString
+          property: connectionString
       - key: SUBSCRIPTION_SERVICE_URL
         value: https://subscriptionhub-subscription-service.onrender.com
       - key: HTTP_TIMEOUT_SECONDS
