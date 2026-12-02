@@ -1,6 +1,7 @@
 # 🚀 Subscription Hub — Arquitetura de Microsserviços
 **Disciplina:** Práticas de Arquitetura e Engenharia de Software (PAES) — 6º Semestre  
 **Sprint 07:** Arquitetura, Implementação e Testes de Microsserviços  
+**Sprint 08:** CI/CD com GitHub Actions e Deploy em Nuvem no Render.com  
 
 ---
 
@@ -103,10 +104,49 @@ O script testará:
 
 ---
 
+## ☁️ Sprint 08 — CI/CD (GitHub Actions) e Deploy no Render.com
+
+Os três microsserviços estão implantados de forma independente na nuvem (**Render.com**) com entrega contínua automatizada pelo **GitHub Actions** ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)) e infraestrutura declarada em [`render.yaml`](render.yaml).
+
+### URLs Públicas em Produção (Render.com)
+| Microsserviço | URL Base | Healthcheck |
+| :--- | :--- | :--- |
+| **User Service (MS-1)** | `https://subscriptionhub-user-service.onrender.com` | `/api/users/health` |
+| **Subscription Service (MS-2)** | `https://subscriptionhub-subscription-service.onrender.com` | `/api/subscriptions/health` |
+| **Notification Service (MS-3)** | `https://subscriptionhub-notification-service.onrender.com` | `/api/notifications/health` |
+
+> **Nota sobre o plano gratuito do Render:** Serviços inativos entram em hibernação após 15 minutos; a primeira requisição após inatividade pode levar ~30–50 segundos para acordar o container.
+
+### Como funciona a Esteira CI/CD
+1. **CI (`build-and-test`):** Em todo `push` ou `pull_request` para `main`, o GitHub Actions compila o projeto Java 21 no Ubuntu (`scripts/build-all.sh`) e executa os **12 testes unitários** (`scripts/run-tests.sh`).
+2. **CI (`docker-validation`):** Valida o build das 3 imagens Docker (`services/*/Dockerfile`).
+3. **CD (`deploy-render`):** Somente em `push` aprovado na `main` (após CI verde), o pipeline aciona os **Deploy Hooks** do Render via GitHub Secrets (`RENDER_HOOK_USER`, `RENDER_HOOK_SUBSCRIPTION`, `RENDER_HOOK_NOTIFICATION`).
+
+### Exemplos de Requisições na Nuvem (`curl`)
+```bash
+# 1. Healthchecks
+curl https://subscriptionhub-user-service.onrender.com/api/users/health
+curl https://subscriptionhub-subscription-service.onrender.com/api/subscriptions/health
+curl https://subscriptionhub-notification-service.onrender.com/api/notifications/health
+
+# 2. Comunicação inter-serviços na nuvem (Subscription -> User)
+curl -X POST https://subscriptionhub-subscription-service.onrender.com/api/subscriptions \
+  -H "Content-Type: application/json" \
+  -d '{"usuarioId":1,"nomeServico":"Netflix Cloud","valor":55.90,"periodicidade":"MENSAL","categoria":"Streaming"}'
+
+# 3. Verificação de vencimentos na nuvem (Notification -> Subscription)
+curl -X POST https://subscriptionhub-notification-service.onrender.com/api/notifications/check \
+  -H "Content-Type: application/json" \
+  -d '{"usuarioId":1,"diasAntecedencia":30}'
+```
+
+---
+
 ## 📖 Documentação Detalhada
-- 🏛️ [Arquitetura e Justificativa Técnica](file:///docs/arquitetura.md)
-- 📡 [Contratos das APIs REST](file:///docs/apis.md)
-- 🧪 [Evidências dos Testes Unitários e REST](file:///docs/evidencias_testes.md)
-- 👥 [Guia de Trabalho em Equipe no Git e Jira](file:///docs/guia_equipe_git_jira.md)
-- 📋 [Plano de Execução da Sprint 07](file:///PLANO_SPRINT_07.md)
+- 🏛️ [Arquitetura e Justificativa Técnica](docs/arquitetura.md)
+- 📡 [Contratos das APIs REST](docs/apis.md)
+- 🧪 [Evidências dos Testes Unitários e REST](docs/evidencias_testes.md)
+- ☁️ [Evidências de CI/CD e Deploy no Render (Sprint 08)](docs/evidencias_ci_cd.md)
+- 👥 [Guia de Trabalho em Equipe no Git e Jira](docs/guia_equipe_git_jira.md)
+- 📋 [Plano de Execução da Sprint 07](PLANO_SPRINT_07.md)
 
