@@ -13,6 +13,7 @@ import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
 
 public class SubscriptionClient {
     private static final int DEFAULT_TIMEOUT_SECONDS = 30;
@@ -34,7 +35,9 @@ public class SubscriptionClient {
                 .build();
         this.mapper = new ObjectMapper();
         this.mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        this.mapper.setDateFormat(new SimpleDateFormat("yyyy-MM-dd"));
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+        sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+        this.mapper.setDateFormat(sdf);
     }
 
     private static int resolveTimeoutSeconds(int fallback) {

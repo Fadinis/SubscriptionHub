@@ -7,8 +7,10 @@ import com.subscriptionhub.notification.repository.NotificationRepository;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class NotificationService {
@@ -38,6 +40,15 @@ public class NotificationService {
         }
 
         List<Notification> novasNotificacoes = new ArrayList<>();
+        Set<Integer> assinaturasComAlertaNaoLido = new HashSet<>();
+        List<Notification> existentes = repository.findByUsuarioId(usuarioId);
+        if (existentes != null) {
+            for (Notification n : existentes) {
+                if (!n.isLida()) {
+                    assinaturasComAlertaNaoLido.add(n.getAssinaturaId());
+                }
+            }
+        }
         long agoraMillis = System.currentTimeMillis();
 
         for (SubscriptionDto sub : assinaturas) {
@@ -45,14 +56,17 @@ public class NotificationService {
                 long diffMillis = sub.getDataVencimento().getTime() - agoraMillis;
                 long diasRestantes = TimeUnit.MILLISECONDS.toDays(diffMillis);
 
-                // Se vence dentro da janela (ex: hoje até diasAntecedencia dias)
-                if (diffMillis >= -TimeUnit.DAYS.toMillis(1) && diasRestantes <= diasAntecedencia) {
+                // Se vence dentro da janela e ainda não existe alerta não lido para esta assinatura
+                if (diffMillis >= -TimeUnit.DAYS.toMillis(1)
+                        && diasRestantes <= diasAntecedencia
+                        && !assinaturasComAlertaNaoLido.contains(sub.getId())) {
                     String msg = String.format("Alerta de Vencimento: A assinatura '%s' (R$ %.2f) vence em %d dia(s)!",
                             sub.getNomeServico(), sub.getValor(), Math.max(0, diasRestantes));
 
                     Notification notif = new Notification(0, usuarioId, sub.getId(), msg, new Date(), false);
                     Notification salva = repository.save(notif);
                     novasNotificacoes.add(salva);
+                    assinaturasComAlertaNaoLido.add(sub.getId());
                 }
             }
         }

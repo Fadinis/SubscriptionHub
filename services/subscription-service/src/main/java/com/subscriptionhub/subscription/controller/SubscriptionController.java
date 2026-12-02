@@ -14,17 +14,23 @@ import java.text.SimpleDateFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TimeZone;
 import java.util.concurrent.Executors;
 
 public class SubscriptionController {
     private final SubscriptionService service;
     private final ObjectMapper mapper;
+    private final String corsAllowedOrigin;
     private HttpServer server;
 
     public SubscriptionController(SubscriptionService service) {
         this.service = service;
         this.mapper = new ObjectMapper();
-        this.mapper.setDateFormat(new SimpleDateFormat("yyyy-MM-dd"));
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+        sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+        this.mapper.setDateFormat(sdf);
+        String envCors = System.getenv("CORS_ALLOWED_ORIGIN");
+        this.corsAllowedOrigin = (envCors != null && !envCors.isBlank()) ? envCors.trim() : "*";
     }
 
     public void start(int port) throws IOException {
@@ -193,7 +199,7 @@ public class SubscriptionController {
     }
 
     private void addCorsHeaders(HttpExchange exchange) {
-        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", corsAllowedOrigin);
         exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
         exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Accept");
     }

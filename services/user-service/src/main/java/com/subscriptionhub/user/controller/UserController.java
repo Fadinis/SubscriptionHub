@@ -22,11 +22,14 @@ import java.util.concurrent.Executors;
 public class UserController {
     private final UserService service;
     private final ObjectMapper mapper;
+    private final String corsAllowedOrigin;
     private HttpServer server;
 
     public UserController(UserService service) {
         this.service = service;
         this.mapper = new ObjectMapper();
+        String envCors = System.getenv("CORS_ALLOWED_ORIGIN");
+        this.corsAllowedOrigin = (envCors != null && !envCors.isBlank()) ? envCors.trim() : "*";
     }
 
     public void start(int port) throws IOException {
@@ -136,7 +139,7 @@ public class UserController {
     }
 
     private void addCorsHeaders(HttpExchange exchange) {
-        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", corsAllowedOrigin);
         exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
         exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Accept");
     }
