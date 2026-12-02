@@ -182,6 +182,20 @@ async function handleAuthSubmit(e) {
 
 // ==================== DASHBOARD ====================
 async function enterDashboard() {
+  try {
+    await apiFetch(`${apiBase("user")}/api/users/${state.user.id}`);
+  } catch (err) {
+    if (String(err.message || "").toLowerCase().includes("nao encontrado")) {
+      state.user = null;
+      state.selectedSubId = null;
+      localStorage.removeItem("sh_user");
+      $("dashboard-screen").classList.add("hidden");
+      $("login-screen").classList.remove("hidden");
+      setAuthFeedback("Sessão expirada ou usuário não encontrado. Faça login novamente.");
+      return;
+    }
+  }
+
   $("login-screen").classList.add("hidden");
   $("dashboard-screen").classList.remove("hidden");
 
