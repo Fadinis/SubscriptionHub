@@ -3,7 +3,7 @@
   "usuarioId" : 1,
   "nomeServico" : "Netflix Premium",
   "valor" : 55.9,
-  "dataVencimento" : 1794145142805,
+  "dataVencimento" : 1796558400000,
   "status" : "ATIVA",
   "categoria" : "Streaming",
   "periodicidade" : "MENSAL"
@@ -12,8 +12,53 @@
   "usuarioId" : 1,
   "nomeServico" : "Spotify Familia",
   "valor" : 34.9,
-  "dataVencimento" : 1795873142805,
+  "dataVencimento" : 1798113600000,
   "status" : "ATIVA",
   "categoria" : "Musica",
   "periodicidade" : "MENSAL"
+}, {
+  "id" : 3,
+  "usuarioId" : 3,
+  "nomeServico" : "Alura Pro",
+  "valor" : 699.9,
+  "dataVencimento" : 1796472000000,
+  "status" : "ATIVA",
+  "categoria" : "Educacao",
+  "periodicidade" : "MENSAL"
+}, {
+  "id" : 4,
+  "usuarioId" : 3,
+  "nomeServico" : "Netflix",
+  "valor" : 29.9,
+  "dataVencimento" : 1796904000000,
+  "status" : "ATIVA",
+  "categoria" : "Streaming",
+  "periodicidade" : "MENSAL"
+}, {
+  "id" : 5,
+  "usuarioId" : 3,
+  "nomeServico" : "Xbox Gamepass",
+  "valor" : 59.9,
+  "dataVencimento" : 1797336000000,
+  "status" : "ATIVA",
+  "categoria" : "Games",
+  "periodicidade" : "MENSAL"
+}, {
+  "id" : 6,
+  "usuarioId" : 3,
+  "nomeServico" : "Google AI PRO",
+  "valor" : 999.9,
+  "dataVencimento" : 1804420800000,
+  "status" : "ATIVA",
+  "categoria" : "Cloud",
+  "periodicidade" : "ANUAL"
+}, {
+  "id" : 7,
+  "usuarioId" : 3,
+  "nomeServico" : "Spotify",
+  "valor" : 64.9,
+  "dataVencimento" : 1797854400000,
+  "status" : "ATIVA",
+  "categoria" : "Streaming",
+  "periodicidade" : "TRIMESTRAL"
 } ]

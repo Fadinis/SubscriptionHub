@@ -34,6 +34,7 @@ public class UserController {
         server.setExecutor(Executors.newCachedThreadPool());
 
         server.createContext("/api/users/health", exchange -> {
+            if (handlePreflight(exchange)) return;
             if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                 sendJson(exchange, 200, Map.of("status", "UP", "service", "user-service", "port", port));
             } else {
@@ -42,6 +43,7 @@ public class UserController {
         });
 
         server.createContext("/api/users/login", exchange -> {
+            if (handlePreflight(exchange)) return;
             if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                 handleLogin(exchange);
             } else {
@@ -50,6 +52,7 @@ public class UserController {
         });
 
         server.createContext("/api/users", exchange -> {
+            if (handlePreflight(exchange)) return;
             String method = exchange.getRequestMethod();
             String path = exchange.getRequestURI().getPath();
 
@@ -132,8 +135,25 @@ public class UserController {
         sendJson(exchange, 200, service.listarTodos());
     }
 
+    private void addCorsHeaders(HttpExchange exchange) {
+        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Accept");
+    }
+
+    private boolean handlePreflight(HttpExchange exchange) throws IOException {
+        if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
+            addCorsHeaders(exchange);
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+            return true;
+        }
+        return false;
+    }
+
     private void sendJson(HttpExchange exchange, int statusCode, Object data) throws IOException {
         byte[] bytes = mapper.writeValueAsBytes(data);
+        addCorsHeaders(exchange);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(statusCode, bytes.length);
         try (OutputStream os = exchange.getResponseBody()) {

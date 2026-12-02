@@ -109,11 +109,12 @@ O script testará:
 Os três microsserviços estão implantados de forma independente na nuvem (**Render.com**) com entrega contínua automatizada pelo **GitHub Actions** ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)) e infraestrutura declarada em [`render.yaml`](render.yaml).
 
 ### URLs Públicas em Produção (Render.com)
-| Microsserviço | URL Base | Healthcheck |
+| Serviço | URL Base | Finalidade |
 | :--- | :--- | :--- |
-| **User Service (MS-1)** | `https://subscriptionhub-user-service.onrender.com` | `/api/users/health` |
-| **Subscription Service (MS-2)** | `https://subscriptionhub-subscription-service.onrender.com` | `/api/subscriptions/health` |
-| **Notification Service (MS-3)** | `https://subscriptionhub-notification-service.onrender.com` | `/api/notifications/health` |
+| **Front-end Web (Dark Mode)** | `https://subscriptionhub-web.onrender.com` | Interface Web completa (Login, Dashboard, CRUD, Alertas e Relatórios) |
+| **User Service (MS-1)** | `https://subscriptionhub-user-service.onrender.com` | Autenticação e gestão de usuários (`/api/users/health`) |
+| **Subscription Service (MS-2)** | `https://subscriptionhub-subscription-service.onrender.com` | CRUD e renovação de assinaturas (`/api/subscriptions/health`) |
+| **Notification Service (MS-3)** | `https://subscriptionhub-notification-service.onrender.com` | Alertas de vencimento (`/api/notifications/health`) |
 
 > **Nota sobre o plano gratuito do Render:** Serviços inativos entram em hibernação após 15 minutos; a primeira requisição após inatividade pode levar ~30–50 segundos para acordar o container.
 

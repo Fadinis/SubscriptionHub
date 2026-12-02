@@ -62,6 +62,64 @@ public class SubscriptionService {
         return repository.save(sub);
     }
 
+    public Subscription atualizar(int id, Subscription dados) {
+        Optional<Subscription> opt = repository.findById(id);
+        if (opt.isEmpty()) {
+            throw new IllegalArgumentException("Assinatura nao encontrada para o ID: " + id);
+        }
+        if (dados == null) {
+            throw new IllegalArgumentException("Dados de atualizacao nao podem ser nulos.");
+        }
+        Subscription sub = opt.get();
+        if (dados.getNomeServico() != null && !dados.getNomeServico().trim().isEmpty()) {
+            sub.setNomeServico(dados.getNomeServico().trim());
+        }
+        if (dados.getValor() <= 0.0) {
+            throw new IllegalArgumentException("Valor da assinatura deve ser maior que zero.");
+        }
+        sub.setValor(dados.getValor());
+        if (dados.getDataVencimento() != null) {
+            sub.setDataVencimento(dados.getDataVencimento());
+        }
+        if (dados.getCategoria() != null && !dados.getCategoria().trim().isEmpty()) {
+            sub.setCategoria(dados.getCategoria().trim());
+        }
+        if (dados.getPeriodicidade() != null) {
+            sub.setPeriodicidade(dados.getPeriodicidade());
+        }
+        if (dados.getStatus() != null && !dados.getStatus().trim().isEmpty()) {
+            sub.setStatus(dados.getStatus().trim());
+        }
+        return repository.save(sub);
+    }
+
+    public Subscription renovar(int id) {
+        Optional<Subscription> opt = repository.findById(id);
+        if (opt.isEmpty()) {
+            throw new IllegalArgumentException("Assinatura nao encontrada para o ID: " + id);
+        }
+        Subscription sub = opt.get();
+        Calendar cal = Calendar.getInstance();
+        if (sub.getDataVencimento() != null) {
+            cal.setTime(sub.getDataVencimento());
+        }
+        switch (sub.getPeriodicidade()) {
+            case ANUAL -> cal.add(Calendar.YEAR, 1);
+            case SEMESTRAL -> cal.add(Calendar.MONTH, 6);
+            case TRIMESTRAL -> cal.add(Calendar.MONTH, 3);
+            default -> cal.add(Calendar.MONTH, 1);
+        }
+        sub.setDataVencimento(cal.getTime());
+        sub.setStatus("ATIVA");
+        return repository.save(sub);
+    }
+
+    public void excluir(int id) {
+        if (!repository.deleteById(id)) {
+            throw new IllegalArgumentException("Assinatura nao encontrada para o ID: " + id);
+        }
+    }
+
     public Optional<Subscription> buscarPorId(int id) {
         return repository.findById(id);
     }

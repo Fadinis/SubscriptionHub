@@ -33,6 +33,7 @@ public class NotificationController {
         server.setExecutor(Executors.newCachedThreadPool());
 
         server.createContext("/api/notifications/health", exchange -> {
+            if (handlePreflight(exchange)) return;
             if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                 sendJson(exchange, 200, Map.of("status", "UP", "service", "notification-service", "port", port));
             } else {
@@ -41,6 +42,7 @@ public class NotificationController {
         });
 
         server.createContext("/api/notifications/check", exchange -> {
+            if (handlePreflight(exchange)) return;
             if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                 handleVerificarVencimentos(exchange);
             } else {
@@ -49,6 +51,7 @@ public class NotificationController {
         });
 
         server.createContext("/api/notifications", exchange -> {
+            if (handlePreflight(exchange)) return;
             String method = exchange.getRequestMethod();
             String path = exchange.getRequestURI().getPath();
 
@@ -134,8 +137,25 @@ public class NotificationController {
         sendJson(exchange, 200, service.listarTodas());
     }
 
+    private void addCorsHeaders(HttpExchange exchange) {
+        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Accept");
+    }
+
+    private boolean handlePreflight(HttpExchange exchange) throws IOException {
+        if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
+            addCorsHeaders(exchange);
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+            return true;
+        }
+        return false;
+    }
+
     private void sendJson(HttpExchange exchange, int statusCode, Object data) throws IOException {
         byte[] bytes = mapper.writeValueAsBytes(data);
+        addCorsHeaders(exchange);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(statusCode, bytes.length);
         try (OutputStream os = exchange.getResponseBody()) {

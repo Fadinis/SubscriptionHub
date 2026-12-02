@@ -1,5 +1,12 @@
 services:
   - type: web
+    name: subscriptionhub-web
+    runtime: static
+    buildCommand: echo "Static frontend ready"
+    staticPublishPath: ./web
+    autoDeploy: true
+
+  - type: web
     name: subscriptionhub-user-service
     runtime: docker
     plan: free

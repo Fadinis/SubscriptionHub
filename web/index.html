@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription Hub - Acesso</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- TELA 1: LOGIN E CADASTRO (TelaLogin.java) -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <h1 class="login-title">Subscription Hub</h1>
+      <p id="login-subtitle" class="login-subtitle">Gerencie suas assinaturas em um só lugar</p>
+
+      <form id="auth-form" novalidate>
+        <div id="group-nome" class="form-group hidden">
+          <label for="auth-nome">Nome Completo</label>
+          <input id="auth-nome" type="text" placeholder="Digite seu nome completo" autocomplete="name" />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-email">Endereço de E-mail</label>
+          <input id="auth-email" type="text" placeholder="ex: admin ou joao@email.com" autocomplete="username" required />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-senha">Sua Senha</label>
+          <input id="auth-senha" type="password" placeholder="••••••" autocomplete="current-password" required />
+        </div>
+
+        <div id="auth-feedback" class="feedback-msg hidden"></div>
+
+        <button id="btn-auth-submit" type="submit" class="btn-primary-full">Entrar na Plataforma</button>
+      </form>
+
+      <button id="btn-toggle-auth" type="button" class="link-toggle">
+        Ainda não tem conta? Crie uma aqui
+      </button>
+
+      <div class="env-switcher">
+        <span id="cloud-status-dot" class="status-dot"></span>
+        <span id="cloud-status-text">Conectando aos microsserviços...</span>
+        <select id="env-select" title="Selecionar ambiente dos microsserviços">
+          <option value="cloud">☁️ Nuvem (Render)</option>
+          <option value="local">💻 Local (localhost)</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 2: DASHBOARD CENTRAL (PainelUI.java) -->
+  <section id="dashboard-screen" class="dashboard-layout hidden">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-user">
+        <div class="avatar-box">SH</div>
+        <h2 id="user-greeting">Olá!</h2>
+        <p id="user-email-label"></p>
+      </div>
+
+      <nav class="sidebar-menu">
+        <button id="btn-open-reports" type="button" class="btn-sidebar">Relatórios Financeiros</button>
+        <button id="btn-check-alerts" type="button" class="btn-sidebar">Verificar Alertas</button>
+        <button id="btn-logout" type="button" class="btn-sidebar btn-logout">Sair da Conta</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="env-badge" id="dashboard-env-badge">☁️ Render Cloud</span>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="main-content">
+      <!-- KPI CARDS -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-indigo">
+          <span class="kpi-title">TOTAL EM ASSINATURAS</span>
+          <strong id="kpi-total" class="kpi-value">R$ 0,00</strong>
+        </div>
+        <div class="kpi-card kpi-green">
+          <span class="kpi-title">ASSINATURAS ATIVAS</span>
+          <strong id="kpi-ativas" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-title">PRÓXIMO VENCIMENTO</span>
+          <strong id="kpi-proximo" class="kpi-value kpi-value-sm">Nenhum</strong>
+        </div>
+      </div>
+
+      <!-- CENTRAL DE ALERTAS -->
+      <div id="alerts-section" class="alerts-section hidden">
+        <div class="alerts-title">Alertas e Lembretes Importantes:</div>
+        <div id="alerts-list" class="alerts-list"></div>
+      </div>
+
+      <!-- CARD TABELA DE ASSINATURAS -->
+      <div class="content-card">
+        <div class="content-header">
+          <h3>Minhas Assinaturas</h3>
+          <div class="filter-box">
+            <label for="filter-categoria">Filtrar por Categoria:</label>
+            <select id="filter-categoria">
+              <option value="Todas">Todas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="subs-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th class="text-left">Serviço</th>
+                <th>Custo</th>
+                <th>Vencimento</th>
+                <th>Categoria</th>
+                <th>Periodicidade</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="subs-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="actions-bar">
+          <button id="btn-add-sub" type="button" class="btn-action btn-indigo">Adicionar Assinatura</button>
+          <button id="btn-edit-sub" type="button" class="btn-action btn-secondary">Editar Dados</button>
+          <button id="btn-delete-sub" type="button" class="btn-action btn-secondary">Excluir Assinatura</button>
+          <button id="btn-renew-sub" type="button" class="btn-action btn-secondary">Confirmar Renovação</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- MODAL 1: CADASTRAR / EDITAR ASSINATURA (TelaAssinatura.java) -->
+  <div id="modal-sub" class="modal-overlay hidden">
+    <div class="modal-card modal-sub-card">
+      <h2 id="modal-sub-title" class="modal-title">Nova Assinatura</h2>
+      <form id="sub-form">
+        <input id="sub-id" type="hidden" />
+
+        <div class="form-group">
+          <label for="sub-nome">Nome do Serviço (ex: Netflix, Spotify)</label>
+          <input id="sub-nome" type="text" required />
+        </div>
+
+        <div class="form-group">
+          <label for="sub-valor">Valor Mensal/Anual (ex: 29.90)</label>
+          <input id="sub-valor" type="number" step="0.01" min="0.01" required />
+        </div>
+
+        <div class="form-group">
+          <label for="sub-vencimento">Próximo Vencimento</label>
+          <input id="sub-vencimento" type="date" required />
+        </div>
+
+        <div class="form-group">
+          <label for="sub-categoria">Categoria</label>
+          <select id="sub-categoria">
+            <option value="Streaming">Streaming</option>
+            <option value="Educacao">Educação</option>
+            <option value="Games">Games</option>
+            <option value="Cloud">Cloud</option>
+            <option value="Musica">Música</option>
+            <option value="Trabalho">Trabalho</option>
+            <option value="Saude">Saúde</option>
+            <option value="Outros">Outros</option>
+            <option value="__NOVA__">+ Nova Categoria...</option>
+          </select>
+        </div>
+
+        <div id="group-nova-categoria" class="form-group hidden">
+          <label for="sub-nova-categoria">Nome da Nova Categoria</label>
+          <input id="sub-nova-categoria" type="text" placeholder="Ex: Produtividade" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="sub-periodicidade">Periodicidade</label>
+            <select id="sub-periodicidade">
+              <option value="MENSAL">MENSAL</option>
+              <option value="TRIMESTRAL">TRIMESTRAL</option>
+              <option value="SEMESTRAL">SEMESTRAL</option>
+              <option value="ANUAL">ANUAL</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sub-status">Status</label>
+            <select id="sub-status">
+              <option value="ATIVA">ATIVA</option>
+              <option value="CANCELADA">CANCELADA</option>
+              <option value="SUSPENSA">SUSPENSA</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="sub-feedback" class="feedback-msg hidden"></div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn-action btn-indigo">Salvar</button>
+          <button id="btn-close-sub" type="button" class="btn-action btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: RELATÓRIOS FINANCEIROS (RelatorioUI.java) -->
+  <div id="modal-report" class="modal-overlay hidden">
+    <div class="modal-card modal-report-card">
+      <div class="modal-top-bar">
+        <h2 class="modal-title">Relatório Financeiro</h2>
+        <button id="btn-close-report" type="button" class="btn-close-x" title="Fechar">✕</button>
+      </div>
+
+      <div class="report-filters">
+        <label for="rep-mes">Mês:</label>
+        <select id="rep-mes"></select>
+        <label for="rep-ano">Ano:</label>
+        <select id="rep-ano">
+          <option value="2025">2025</option>
+          <option value="2026" selected>2026</option>
+          <option value="2027">2027</option>
+          <option value="2028">2028</option>
+        </select>
+        <button id="btn-gerar-relatorio" type="button" class="btn-action btn-indigo btn-sm">Gerar</button>
+      </div>
+
+      <div class="report-result-box">
+        <div id="rep-status" class="report-status">Relatório gerado com sucesso.</div>
+
+        <div class="report-kpis">
+          <div class="report-kpi-item">
+            <span>TOTAL GASTO NO MÊS</span>
+            <strong id="rep-total-mes">R$ 0,00</strong>
+          </div>
+          <div class="report-kpi-item">
+            <span>CUSTO MENSAL PLANEJADO</span>
+            <strong id="rep-custo-mensal">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="report-subtitle">Gastos Proporcionais por Categoria:</div>
+        <div id="rep-categorias" class="report-categories"></div>
+
+        <div class="report-comparison">
+          <span>Comparação com o Período Anterior:</span>
+          <p id="rep-comparacao">Sem dados anteriores para comparação.</p>
+        </div>
+      </div>
+
+      <div class="export-section">
+        <p>Deseja Exportar este Relatório?</p>
+        <div class="export-buttons">
+          <button id="btn-export-pdf" type="button" class="btn-action btn-green">Exportar em PDF</button>
+          <button id="btn-export-csv" type="button" class="btn-action btn-blue">Exportar em CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICAÇÃO -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

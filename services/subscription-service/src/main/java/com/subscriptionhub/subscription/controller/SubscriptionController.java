@@ -32,6 +32,7 @@ public class SubscriptionController {
         server.setExecutor(Executors.newCachedThreadPool());
 
         server.createContext("/api/subscriptions/health", exchange -> {
+            if (handlePreflight(exchange)) return;
             if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                 sendJson(exchange, 200, Map.of("status", "UP", "service", "subscription-service", "port", port));
             } else {
@@ -40,6 +41,7 @@ public class SubscriptionController {
         });
 
         server.createContext("/api/subscriptions", exchange -> {
+            if (handlePreflight(exchange)) return;
             String method = exchange.getRequestMethod();
             String path = exchange.getRequestURI().getPath();
 
@@ -57,6 +59,12 @@ public class SubscriptionController {
                 }
             } else if ("PUT".equalsIgnoreCase(method) && path.endsWith("/cancel")) {
                 handleCancelar(exchange, path);
+            } else if ("PUT".equalsIgnoreCase(method) && path.endsWith("/renew")) {
+                handleRenovar(exchange, path);
+            } else if ("PUT".equalsIgnoreCase(method) && path.matches("^/api/subscriptions/\\d+$")) {
+                handleAtualizar(exchange, path);
+            } else if ("DELETE".equalsIgnoreCase(method) && path.matches("^/api/subscriptions/\\d+$")) {
+                handleExcluir(exchange, path);
             } else {
                 sendJson(exchange, 405, Map.of("error", "Metodo nao permitido"));
             }
@@ -138,12 +146,71 @@ public class SubscriptionController {
         }
     }
 
+    private void handleAtualizar(HttpExchange exchange, String path) throws IOException {
+        try {
+            int id = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
+            InputStream is = exchange.getRequestBody();
+            Subscription dados = mapper.readValue(is, Subscription.class);
+            Subscription atualizada = service.atualizar(id, dados);
+            sendJson(exchange, 200, atualizada);
+        } catch (IllegalArgumentException e) {
+            int code = e.getMessage().contains("nao encontrada") ? 404 : 400;
+            sendJson(exchange, code, Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            sendJson(exchange, 400, Map.of("error", "Requisicao invalida: " + e.getMessage()));
+        }
+    }
+
+    private void handleRenovar(HttpExchange exchange, String path) throws IOException {
+        try {
+            String[] parts = path.split("/");
+            if (parts.length >= 4) {
+                int id = Integer.parseInt(parts[3]);
+                Subscription renovada = service.renovar(id);
+                sendJson(exchange, 200, Map.of("mensagem", "Assinatura renovada com sucesso", "assinatura", renovada));
+            } else {
+                sendJson(exchange, 400, Map.of("error", "Formato de URL invalido para renovacao"));
+            }
+        } catch (IllegalArgumentException e) {
+            sendJson(exchange, 404, Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            sendJson(exchange, 400, Map.of("error", e.getMessage()));
+        }
+    }
+
+    private void handleExcluir(HttpExchange exchange, String path) throws IOException {
+        try {
+            int id = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
+            service.excluir(id);
+            sendJson(exchange, 200, Map.of("mensagem", "Assinatura excluida com sucesso"));
+        } catch (IllegalArgumentException e) {
+            sendJson(exchange, 404, Map.of("error", e.getMessage()));
+        }
+    }
+
     private void handleListarTodas(HttpExchange exchange) throws IOException {
         sendJson(exchange, 200, service.listarTodas());
     }
 
+    private void addCorsHeaders(HttpExchange exchange) {
+        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Accept");
+    }
+
+    private boolean handlePreflight(HttpExchange exchange) throws IOException {
+        if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
+            addCorsHeaders(exchange);
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+            return true;
+        }
+        return false;
+    }
+
     private void sendJson(HttpExchange exchange, int statusCode, Object data) throws IOException {
         byte[] bytes = mapper.writeValueAsBytes(data);
+        addCorsHeaders(exchange);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(statusCode, bytes.length);
         try (OutputStream os = exchange.getResponseBody()) {
