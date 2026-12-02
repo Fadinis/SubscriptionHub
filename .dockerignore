@@ -1,0 +1,14 @@
+.git
+.idea
+.github
+bin
+docs
+src
+*.csv
+*.txt
+*.bat
+*.iml
+*.md
+services/*/src/test
+scripts/convert_docs.py
+scripts/src

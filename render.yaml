@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: subscriptionhub-user-service
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: .
+    dockerfilePath: ./services/user-service/Dockerfile
+    healthCheckPath: /api/users/health
+    autoDeploy: false
+
+  - type: web
+    name: subscriptionhub-subscription-service
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: .
+    dockerfilePath: ./services/subscription-service/Dockerfile
+    healthCheckPath: /api/subscriptions/health
+    autoDeploy: false
+    envVars:
+      - key: USER_SERVICE_URL
+        value: https://subscriptionhub-user-service.onrender.com
+      - key: HTTP_TIMEOUT_SECONDS
+        value: "30"
+
+  - type: web
+    name: subscriptionhub-notification-service
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: .
+    dockerfilePath: ./services/notification-service/Dockerfile
+    healthCheckPath: /api/notifications/health
+    autoDeploy: false
+    envVars:
+      - key: SUBSCRIPTION_SERVICE_URL
+        value: https://subscriptionhub-subscription-service.onrender.com
+      - key: HTTP_TIMEOUT_SECONDS
+        value: "30"

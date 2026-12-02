@@ -1,0 +1,93 @@
+name: CI/CD - Subscription Hub
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: CI - Build Java 21 e Testes Unitarios (12 casos)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Compilar microsservicos e executar testes unitarios
+        run: bash scripts/run-tests.sh
+
+  docker-validation:
+    name: CI - Validar Docker Build (${{ matrix.service }})
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - user-service
+          - subscription-service
+          - notification-service
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Build da imagem Docker (${{ matrix.service }})
+        run: |
+          docker build \
+            -f services/${{ matrix.service }}/Dockerfile \
+            -t subscriptionhub-${{ matrix.service }}:${{ github.sha }} \
+            .
+
+  deploy-render:
+    name: CD - Deploy Automatico no Render.com
+    needs:
+      - build-and-test
+      - docker-validation
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Acionar Deploy Hooks no Render.com
+        env:
+          HOOK_USER: ${{ secrets.RENDER_HOOK_USER }}
+          HOOK_SUBSCRIPTION: ${{ secrets.RENDER_HOOK_SUBSCRIPTION }}
+          HOOK_NOTIFICATION: ${{ secrets.RENDER_HOOK_NOTIFICATION }}
+        run: |
+          set -euo pipefail
+
+          trigger_deploy() {
+            local service_name="$1"
+            local hook_url="$2"
+            if [ -z "$hook_url" ]; then
+              echo "::error::Secret de deploy hook para $service_name nao configurado no repositorio."
+              exit 1
+            fi
+
+            echo "Disparando deploy de $service_name no Render.com..."
+            http_code=$(curl -sS -o /tmp/render_resp.txt -w "%{http_code}" -X POST "$hook_url")
+            echo "HTTP Status ($service_name): $http_code"
+            cat /tmp/render_resp.txt
+            echo ""
+
+            if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
+              echo "::error::Falha ao acionar deploy hook de $service_name (HTTP $http_code)"
+              exit 1
+            fi
+          }
+
+          trigger_deploy "user-service" "$HOOK_USER"
+          trigger_deploy "subscription-service" "$HOOK_SUBSCRIPTION"
+          trigger_deploy "notification-service" "$HOOK_NOTIFICATION"

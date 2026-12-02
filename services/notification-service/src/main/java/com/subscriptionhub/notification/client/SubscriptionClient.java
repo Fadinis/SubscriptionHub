@@ -14,7 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SubscriptionClient {
+    private static final int DEFAULT_TIMEOUT_SECONDS = 30;
     private final String baseUrl;
+    private final int timeoutSeconds;
     private final HttpClient httpClient;
     private final ObjectMapper mapper;
 
@@ -23,19 +25,33 @@ public class SubscriptionClient {
     }
 
     public SubscriptionClient(String baseUrl) {
-        this.baseUrl = baseUrl;
+        this.baseUrl = baseUrl != null ? baseUrl.trim().replaceAll("/+$", "") : "http://localhost:8082";
+        this.timeoutSeconds = resolveTimeoutSeconds(DEFAULT_TIMEOUT_SECONDS);
         this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(3))
+                .connectTimeout(Duration.ofSeconds(timeoutSeconds))
+                .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
         this.mapper = new ObjectMapper();
         this.mapper.setDateFormat(new SimpleDateFormat("yyyy-MM-dd"));
+    }
+
+    private static int resolveTimeoutSeconds(int fallback) {
+        String envTimeout = System.getenv("HTTP_TIMEOUT_SECONDS");
+        if (envTimeout != null && !envTimeout.isBlank()) {
+            try {
+                int parsed = Integer.parseInt(envTimeout.trim());
+                if (parsed > 0) return parsed;
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return fallback;
     }
 
     public List<SubscriptionDto> buscarPorUsuarioId(int usuarioId) {
         String url = baseUrl + "/api/subscriptions/user/" + usuarioId;
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(4))
+                .timeout(Duration.ofSeconds(timeoutSeconds))
                 .header("Accept", "application/json")
                 .GET()
                 .build();
@@ -54,7 +70,7 @@ public class SubscriptionClient {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Requisicao interrompida: " + e.getMessage(), e);
         } catch (IOException e) {
-            throw new IllegalStateException("Nao foi possivel conectar ao Subscription Service em " + baseUrl + " (porta 8082).", e);
+            throw new IllegalStateException("Nao foi possivel conectar ao Subscription Service em " + baseUrl + ".", e);
         }
     }
 }
