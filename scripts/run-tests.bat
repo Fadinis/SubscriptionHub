@@ -14,10 +14,10 @@ echo.
 echo Executando testes unitarios automatizados...
 echo.
 
-java -javaagent:lib/byte-buddy-agent-1.15.11.jar -XX:+EnableDynamicAgentLoading -cp "bin;lib/*" com.subscriptionhub.test.TestRunner
+java -Dfile.encoding=UTF-8 -javaagent:lib/byte-buddy-agent-1.15.11.jar -XX:+EnableDynamicAgentLoading -cp "bin;lib/*" com.subscriptionhub.test.TestRunner
 
 if %ERRORLEVEL% equ 0 (
-    echo [SUCESSO] Todos os 12 testes unitarios foram executados e APROVADOS!
+    echo [SUCESSO] Todos os 16 testes unitarios foram executados e APROVADOS!
 ) else (
     echo [FALHA] Alguns testes unitarios falharam.
     exit /b 1

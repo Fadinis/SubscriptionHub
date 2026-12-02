@@ -12,11 +12,16 @@ RUN mkdir -p bin \
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
 COPY --from=builder /app/bin ./bin
-COPY lib/jackson-*.jar ./lib/
+COPY lib/jackson-*.jar lib/postgresql-*.jar ./lib/
 COPY services/user-service/data ./services/user-service/data
+
+RUN chown -R appuser:appgroup /app
+USER appuser
 
 ENV PORT=8081
 EXPOSE 8081
 
-CMD ["java", "-cp", "bin:lib/*", "com.subscriptionhub.user.Main"]
+CMD ["java", "-XX:MaxRAMPercentage=75.0", "-cp", "bin:lib/*", "com.subscriptionhub.user.Main"]

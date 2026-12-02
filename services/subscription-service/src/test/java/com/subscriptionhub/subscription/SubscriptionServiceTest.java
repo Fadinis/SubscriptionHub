@@ -90,4 +90,49 @@ public class SubscriptionServiceTest {
         Assertions.assertEquals("CANCELADA", cancelada.getStatus());
         Mockito.verify(repositoryMock, Mockito.times(1)).save(ativa);
     }
+
+    @Test
+    @DisplayName("UT-SS-05: Atualizacao de assinatura existente deve persistir novos dados")
+    public void testAtualizarAssinatura() {
+        Subscription existente = new Subscription(7, 1, "Netflix", 39.90, new Date(), "ATIVA", "Streaming", Periodicidade.MENSAL);
+        Subscription novosDados = new Subscription(7, 1, "Netflix 4K", 55.90, new Date(), "ATIVA", "Streaming", Periodicidade.MENSAL);
+
+        Mockito.when(repositoryMock.findById(7)).thenReturn(Optional.of(existente));
+        Mockito.when(repositoryMock.save(Mockito.any(Subscription.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Subscription atualizada = service.atualizar(7, novosDados);
+
+        Assertions.assertEquals("Netflix 4K", atualizada.getNomeServico());
+        Assertions.assertEquals(55.90, atualizada.getValor());
+        Mockito.verify(repositoryMock, Mockito.times(1)).save(existente);
+    }
+
+    @Test
+    @DisplayName("UT-SS-06: Renovacao de assinatura anual deve avancar vencimento em 1 ano")
+    public void testRenovarAssinaturaAnual() {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(2026, java.util.Calendar.DECEMBER, 1, 12, 0, 0);
+        Date original = cal.getTime();
+        Subscription sub = new Subscription(8, 1, "Google AI PRO", 999.90, original, "CANCELADA", "Cloud", Periodicidade.ANUAL);
+
+        Mockito.when(repositoryMock.findById(8)).thenReturn(Optional.of(sub));
+        Mockito.when(repositoryMock.save(Mockito.any(Subscription.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Subscription renovada = service.renovar(8);
+
+        java.util.Calendar esperada = java.util.Calendar.getInstance();
+        esperada.setTime(renovada.getDataVencimento());
+        Assertions.assertEquals(2027, esperada.get(java.util.Calendar.YEAR));
+        Assertions.assertEquals("ATIVA", renovada.getStatus());
+    }
+
+    @Test
+    @DisplayName("UT-SS-07: Exclusao de assinatura inexistente deve lancar excecao")
+    public void testExcluirAssinaturaInexistente() {
+        Mockito.when(repositoryMock.deleteById(999)).thenReturn(false);
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> {
+            service.excluir(999);
+        });
+    }
 }

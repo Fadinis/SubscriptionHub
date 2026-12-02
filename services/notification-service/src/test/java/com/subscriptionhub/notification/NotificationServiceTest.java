@@ -121,4 +121,24 @@ public class NotificationServiceTest {
         Assertions.assertTrue(exception.getMessage().contains("fora do ar"));
         Mockito.verify(repositoryMock, Mockito.never()).save(Mockito.any(Notification.class));
     }
+
+    @Test
+    @DisplayName("UT-NS-05: Verificacao nao deve duplicar alerta nao lido ja existente para mesma assinatura")
+    public void testNaoDuplicarAlertaNaoLido() {
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, 2);
+        Date vencimentoProximo = cal.getTime();
+
+        SubscriptionDto sub = new SubscriptionDto(3, 10, "Alura Pro", 699.90, vencimentoProximo, "ATIVA");
+        Notification alertaExistente = new Notification(1, 10, 3, "Alerta ja existente", new Date(), false);
+
+        Mockito.when(subscriptionClientMock.buscarPorUsuarioId(10)).thenReturn(List.of(sub));
+        Mockito.when(repositoryMock.findByUsuarioId(10)).thenReturn(List.of(alertaExistente));
+
+        List<Notification> geradas = service.verificarVencimentosUsuario(10, 5);
+
+        Assertions.assertNotNull(geradas);
+        Assertions.assertTrue(geradas.isEmpty(), "Nao deve gerar novo alerta quando ja existe alerta nao lido.");
+        Mockito.verify(repositoryMock, Mockito.never()).save(Mockito.any(Notification.class));
+    }
 }

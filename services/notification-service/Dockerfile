@@ -12,11 +12,14 @@ RUN mkdir -p bin \
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
 COPY --from=builder /app/bin ./bin
-COPY lib/jackson-*.jar ./lib/
-RUN mkdir -p ./services/notification-service/data
+COPY lib/jackson-*.jar lib/postgresql-*.jar ./lib/
+RUN mkdir -p ./services/notification-service/data && chown -R appuser:appgroup /app
+USER appuser
 
 ENV PORT=8083
 EXPOSE 8083
 
-CMD ["java", "-cp", "bin:lib/*", "com.subscriptionhub.notification.Main"]
+CMD ["java", "-XX:MaxRAMPercentage=75.0", "-cp", "bin:lib/*", "com.subscriptionhub.notification.Main"]
